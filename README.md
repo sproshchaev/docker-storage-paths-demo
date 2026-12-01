@@ -65,6 +65,40 @@ alpine@sha256:4b7ce07002c69e8f3d704a9c5d6fd3053be500b7f1c69fc0d80990c2ad8dd412
 
 Для успешной проверки загрузка должна прибавить хотя бы 2 МиБ на одном диске, запись в том хотя бы 64 МиБ. На втором диске в каждом случае допускается изменение меньше 1 МиБ по модулю. Направления роста должны совпасть с четырьмя строками в `expected.txt`.
 
+### Показания двух прогонов
+
+Оба прогона выполнены на Ubuntu 24.04 с Docker Engine 29.1.2 и containerd 2.2.0 для linux/amd64. Digest образов приведены выше. В строках `SAMPLE` указаны занятые КиБ по `df -Pk`, в строках `DELTA` приведена разность соседних снимков. Первое число относится к системной ФС стенда, второе к дополнительной.
+
+Исходный прогон. [Код 945e09c](https://github.com/sproshchaev/docker-storage-paths-demo/tree/945e09c3a0ae28a9967c065cef16fb32449bb2cf) · [Журнал job](https://github.com/sproshchaev/docker-storage-paths-demo/actions/runs/46656262558/job/142673445793).
+
+```text
+SAMPLE,split,baseline,116,208
+SAMPLE,split,pull,12892,208
+SAMPLE,split,volume,12916,65764
+SAMPLE,together,baseline,12916,66020
+SAMPLE,together,pull,12916,78812
+SAMPLE,together,volume,12916,144392
+DELTA,split,pull,12776,0 KiB
+DELTA,split,volume,24,65556 KiB
+DELTA,together,pull,0,12792 KiB
+DELTA,together,volume,0,65580 KiB
+```
+
+Повторный прогон. [Код 02d5626](https://github.com/sproshchaev/docker-storage-paths-demo/tree/02d5626067a06306779f985f221cc435f98410f3) · [Журнал job](https://github.com/sproshchaev/docker-storage-paths-demo/actions/runs/46661524179/job/142692065801).
+
+```text
+SAMPLE,split,baseline,100,208
+SAMPLE,split,pull,12900,208
+SAMPLE,split,volume,12916,65764
+SAMPLE,together,baseline,12916,66036
+SAMPLE,together,pull,12916,78804
+SAMPLE,together,volume,12916,144392
+DELTA,split,pull,12800,0 KiB
+DELTA,split,volume,16,65556 KiB
+DELTA,together,pull,0,12768 KiB
+DELTA,together,volume,0,65588 KiB
+```
+
 ## 6. Ограничения
 
 Измерение охватывает выделенные блоки ext4, включая метаданные. Размер образа в реестре, число записанных приложением байтов и прирост файловой системы имеют разные единицы учета. Каждый вариант начинает с пустого каталога для обоих демонов. Такой опыт проверяет размещение новых данных. Перенос существующих образов, классический драйвер overlay2, bind mounts и Docker Desktop требуют отдельных проверок.
