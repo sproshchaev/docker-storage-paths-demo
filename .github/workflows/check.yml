@@ -1,0 +1,12 @@
+name: Check
+on: [push]
+permissions:
+  contents: read
+jobs:
+  storage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - name: Measure two ext4 filesystems
+        run: sudo ./run.sh
