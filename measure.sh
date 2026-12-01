@@ -27,7 +27,7 @@ for _ in $(seq 1 45); do
     if ! kill -0 "$daemon_pid" 2>/dev/null; then break; fi
     sleep 1
 done
-if ! docker info --format '{{json .DriverStatus}}' | grep -F 'io.containerd.snapshotter.v1'; then
+if ! docker info --format 'Driver={{.Driver}} DriverStatus={{json .DriverStatus}}' | grep -F 'io.containerd.snapshotter.v1'; then
     cat /tmp/containerd.log /tmp/dockerd.log >&2
     exit 1
 fi
@@ -43,15 +43,18 @@ sample() {
         "$(used_kib /lab/system)" "$(used_kib /lab/data)"
 }
 sample baseline
-image=alpine:3.22.2
-docker pull "$image"
+image=alpine:3.22.2@sha256:4b7ce07002c69e8f3d704a9c5d6fd3053be500b7f1c69fc0d80990c2ad8dd412
+docker pull --platform linux/amd64 "$image"
 docker image inspect --format '{{index .RepoDigests 0}}' "$image"
 sample pull
-docker volume create payload
-docker run --rm --network none --log-driver none \
+docker volume create --driver local payload
+docker run --rm --pull=never --platform linux/amd64 --network none --log-driver none \
     --mount type=volume,src=payload,dst=/payload "$image" \
     sh -ec 'dd if=/dev/zero of=/payload/sample bs=1048576 count=64; sync'
 volume_path=$(docker volume inspect --format '{{.Mountpoint}}' payload)
+docker volume inspect --format 'Driver={{.Driver}} Options={{json .Options}} Mountpoint={{.Mountpoint}}' payload
 test "$volume_path" = "$docker_root/volumes/payload/_data"
 test "$(stat -c %s "$volume_path/sample")" = 67108864
+test "$(stat -c %d "$volume_path/sample")" = "$(stat -c %d /lab/data)"
+stat -c 'file=%n device=%d bytes=%s' "$volume_path/sample"
 sample volume

@@ -9,4 +9,18 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Measure two ext4 filesystems
-        run: sudo ./run.sh
+        shell: bash
+        run: |
+          set -o pipefail
+          {
+            cat /etc/os-release
+            uname -srmo
+            sudo ./run.sh
+          } 2>&1 | tee "$RUNNER_TEMP/storage.log"
+      - name: Save environment and measurements
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: storage-measurements
+          path: ${{ runner.temp }}/storage.log
+          if-no-files-found: error

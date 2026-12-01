@@ -40,13 +40,14 @@ for disk in system data; do
     truncate -s 384M "$work/$disk.img"
     mkfs.ext4 -q -m 0 -E lazy_itable_init=0,lazy_journal_init=0 "$work/$disk.img"
     mount -o loop,noatime "$work/$disk.img" "$work/$disk"
+    findmnt --target "$work/$disk" --output TARGET,SOURCE,MAJ:MIN,FSTYPE
 done
 
-image=docker:29.1.2-dind
-docker pull "$image"
+image=docker:29.1.2-dind@sha256:40916fb078cdd27640d069bba401324a15a06d3ecbd8895048122c8d321f43f8
+docker pull --platform linux/amd64 "$image"
 docker image inspect --format '{{index .RepoDigests 0}}' "$image"
 for layout in split together; do
-    docker create --cidfile "$work/container.id" --privileged -i \
+    docker create --platform linux/amd64 --pull=never --cidfile "$work/container.id" --privileged -i \
         --mount "type=bind,src=$work/system,dst=/lab/system" \
         --mount "type=bind,src=$work/data,dst=/lab/data" \
         --cgroupns=private --entrypoint /usr/local/bin/dind "$image" \
